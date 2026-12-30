@@ -1,14 +1,36 @@
 name: android
+
 on: [push, pull_request]
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      SABITOU_API_URL: http://127.0.0.1:3000/
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      APP_LINK_HOST: sabitou.srichard.site
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+        with:
+          distribution: temurin
+          java-version: 17
+
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.11.1" }
-      - run: gradle -p android :core-domain:test assembleDebug
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Build debug APK
+        run: |
+          gradle -p android \
+            :core-domain:test assembleDebug \
+            -PSABITOU_API_URL="$SABITOU_API_URL" \
+            -PGOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
+            -PAPP_LINK_HOST="$APP_LINK_HOST"
+
       - uses: actions/upload-artifact@v4
-        with: { name: sabitou-debug, path: android/app/build/outputs/apk/debug/*.apk }
+        with:
+          name: sabitou-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
