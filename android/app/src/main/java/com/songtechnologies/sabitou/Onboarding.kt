@@ -34,6 +34,8 @@ fun OnboardingScreen(app: AppViewModel, vm: SignupViewModel = viewModel()) {
     val boot = app.boot ?: return
     val domains = boot.domains
     val extras = boot.courses.filter { it.isAdditional }
+    val d = vm.data
+    val step = vm.step
     var available by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(d.username) {
         available = null
@@ -44,8 +46,6 @@ fun OnboardingScreen(app: AppViewModel, vm: SignupViewModel = viewModel()) {
             catch (e: Exception) { available = null }
         }
     }
-    val d = vm.data
-    val step = vm.step
     BackHandler(step.ordinal > 0) { vm.step = Step.entries[step.ordinal - 1] }
     Screen {
         LinearProgressIndicator(progress = { (step.ordinal + 1f) / Step.entries.size }, modifier = Modifier.fillMaxWidth())
