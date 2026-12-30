@@ -1,0 +1,43 @@
+package com.songtechnologies.sabitou
+import android.os.Bundle
+import android.os.SystemClock
+import androidx.activity.*
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.res.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.*
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.graphics.Color
+
+val Laterite = Color(0xFFA63D20)
+val Chalk = Color(0xFFF6E9D8)
+val Ebony = Color(0xFF2A1B15)
+val Success = Color(0xFF1E6B45)
+val Failure = Color(0xFFA11D2F)
+
+@Composable
+fun SabitouTheme(content: @Composable () -> Unit) {
+    val colors = if (Prefs.theme == 2 || (Prefs.theme == 0 && isSystemInDarkTheme()))
+        darkColorScheme(primary = Color(0xFFFFB59F), onPrimary = Ebony, background = Ebony, surface = Ebony, onSurface = Chalk, onBackground = Chalk)
+    else lightColorScheme(primary = Laterite, background = Color(0xFFFBF8F4), surface = Color(0xFFFBF8F4), onSurface = Ebony, onBackground = Ebony)
+    MaterialTheme(colorScheme = colors, content = content)
+}
+
+@Composable
+fun Screen(content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+    verticalArrangement = Arrangement.spacedBy(16.dp), content = content
+)
+
+@Composable
+fun Title(text: String) = Text(text, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+
+@Composable
+fun BigButton(text: String, onClick: () -> Unit) =
+    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(text) }

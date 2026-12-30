@@ -1,0 +1,39 @@
+name: scheduled jobs
+on:
+  schedule:
+    - cron: '*/10 * * * *'  # stock-questions
+    - cron: '*/15 * * * *'  # cleanup
+    - cron: '7 * * * *'     # bots
+    - cron: '37 * * * *'    # notify
+    - cron: '5 23 * * 0'    # week-close: Monday 00:05 in Douala
+    - cron: '30 0 * * *'    # rollup
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job to run
+        required: true
+        type: choice
+        options: [stock-questions, cleanup, bots, notify, week-close, rollup]
+permissions: {}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the job endpoint
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          JOB_SECRET: ${{ secrets.JOB_SECRET }}
+          SCHEDULE: ${{ github.event.schedule }}
+          CHOSEN: ${{ inputs.job }}
+        run: |
+          case "$SCHEDULE" in
+            '*/10 * * * *') job=stock-questions ;;
+            '*/15 * * * *') job=cleanup ;;
+            '7 * * * *') job=bots ;;
+            '37 * * * *') job=notify ;;
+            '5 23 * * 0') job=week-close ;;
+            '30 0 * * *') job=rollup ;;
+            *) job="$CHOSEN" ;;
+          esac
+          curl --fail-with-body --silent --show-error --max-time 90 -X POST \
+            -H "x-job-secret: $JOB_SECRET" "$API_URL/internal/jobs/$job"

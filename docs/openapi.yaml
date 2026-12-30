@@ -1,0 +1,4211 @@
+openapi: 3.1.0
+info:
+  title: Sabitou API
+  version: 1.0.0
+  description: JSON is camelCase, IDs are UUIDv7, times are UTC ISO-8601. Clients translate error codes.
+paths:
+  /v1/auth/google:
+    post:
+      tags:
+        - Auth
+      summary: Sign in with a Google ID token
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                idToken:
+                  type: string
+                  minLength: 1
+                  maxLength: 4096
+                language:
+                  default: en
+                  type: string
+                  enum:
+                    - en
+                    - fr
+                deviceName:
+                  type: string
+                  maxLength: 80
+              required:
+                - idToken
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/auth/email/request:
+    post:
+      tags:
+        - Auth
+      summary: Email a one-time sign-in link
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  maxLength: 254
+                  format: email
+                language:
+                  default: en
+                  type: string
+                  enum:
+                    - en
+                    - fr
+              required:
+                - email
+              additionalProperties: false
+      responses:
+        "202":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accepted:
+                    type: boolean
+                    const: true
+                required:
+                  - accepted
+                additionalProperties: false
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/auth/email/verify:
+    post:
+      tags:
+        - Auth
+      summary: Exchange an email link token for a session
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  minLength: 20
+                  maxLength: 100
+                deviceName:
+                  type: string
+                  maxLength: 80
+              required:
+                - token
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/auth/refresh:
+    post:
+      tags:
+        - Auth
+      summary: Rotate the refresh token
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+                  minLength: 20
+                  maxLength: 100
+              required:
+                - refreshToken
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: End this session
+      security: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+                  minLength: 20
+                  maxLength: 100
+              required:
+                - refreshToken
+              additionalProperties: false
+      responses:
+        "204":
+          description: Success
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/me:
+    get:
+      tags:
+        - Me
+      summary: Own profile
+      security:
+        - bearer: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      tags:
+        - Me
+      summary: Update profile fields and consents
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                sex:
+                  type: string
+                  enum:
+                    - female
+                    - male
+                birthDate:
+                  type: string
+                  format: date
+                phone:
+                  type: string
+                  pattern: ^\+[1-9]\d{6,14}$
+                country:
+                  type: string
+                  pattern: ^[A-Z]{2}$
+                bio:
+                  type: string
+                  maxLength: 160
+                avatarId:
+                  type: integer
+                  minimum: 1
+                  maximum: 24
+                colorId:
+                  type: integer
+                  minimum: 1
+                  maximum: 12
+                language:
+                  type: string
+                  enum:
+                    - en
+                    - fr
+                notificationPrefs:
+                  type: object
+                  properties:
+                    friendRequest:
+                      type: boolean
+                    chatMessage:
+                      type: boolean
+                    clashInvite:
+                      type: boolean
+                    competitionOpen:
+                      type: boolean
+                    leagueUp:
+                      type: boolean
+                  additionalProperties: false
+                consents:
+                  type: object
+                  properties:
+                    terms:
+                      type: boolean
+                      const: true
+                    privacy:
+                      type: boolean
+                      const: true
+                    parental:
+                      type: boolean
+                      const: true
+                  additionalProperties: false
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: AGE_RESTRICTED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: BIRTH_DATE_LOCKED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      tags:
+        - Me
+      summary: Delete the account
+      security:
+        - bearer: []
+      parameters: []
+      responses:
+        "204":
+          description: Success
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/me/username-available:
+    get:
+      tags:
+        - Me
+      summary: Live username check
+      security:
+        - bearer: []
+      parameters:
+        - name: username
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9_]{3,20}$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  available:
+                    type: boolean
+                required:
+                  - available
+                additionalProperties: false
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/me/username:
+    patch:
+      tags:
+        - Me
+      summary: Set or change the username
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                  pattern: ^[A-Za-z0-9_]{3,20}$
+              required:
+                - username
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: USERNAME_CHANGE_TOO_SOON, USERNAME_TAKEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/me/domain:
+    patch:
+      tags:
+        - Me
+      summary: Set the domain; changing it erases progress
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                domainCode:
+                  type: string
+                  maxLength: 10
+                confirm:
+                  type: boolean
+                  const: true
+                googleIdToken:
+                  type: string
+                  maxLength: 4096
+                emailToken:
+                  type: string
+                  maxLength: 100
+              required:
+                - domainCode
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: REAUTH_REQUIRED, TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/me/courses:
+    patch:
+      tags:
+        - Me
+      summary: Replace the additional courses
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                courseCodes:
+                  maxItems: 10
+                  type: array
+                  items:
+                    type: string
+                    maxLength: 60
+              required:
+                - courseCodes
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: COURSE_NOT_AVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/me/email:
+    post:
+      tags:
+        - Me
+      summary: Send a confirmation link to a new email
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  maxLength: 254
+                  format: email
+              required:
+                - email
+              additionalProperties: false
+      responses:
+        "202":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accepted:
+                    type: boolean
+                    const: true
+                required:
+                  - accepted
+                additionalProperties: false
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: EMAIL_TAKEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/me/email/confirm:
+    post:
+      tags:
+        - Me
+      summary: Confirm the new email
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  minLength: 20
+                  maxLength: 100
+              required:
+                - token
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: EMAIL_TAKEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/me/stats:
+    get:
+      tags:
+        - Me
+      summary: Usage statistics
+      security:
+        - bearer: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  points:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  stars:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  league:
+                    type: string
+                    enum:
+                      - NOOB
+                      - SAVVY
+                      - BRONZE
+                      - SILVER
+                      - GOLD
+                  starsToNextLeague:
+                    anyOf:
+                      - type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      - type: "null"
+                  duels:
+                    type: object
+                    properties:
+                      played:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      won:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                    required:
+                      - played
+                      - won
+                    additionalProperties: false
+                  courses:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        courseCode:
+                          type: string
+                        highestLevel:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        sessions:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        answered:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        correct:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                      required:
+                        - courseCode
+                        - highestLevel
+                        - sessions
+                        - answered
+                        - correct
+                      additionalProperties: false
+                required:
+                  - points
+                  - stars
+                  - league
+                  - starsToNextLeague
+                  - duels
+                  - courses
+                additionalProperties: false
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/me/sessions:
+    get:
+      tags:
+        - Me
+      summary: Signed-in devices
+      security:
+        - bearer: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        deviceName:
+                          type:
+                            - string
+                            - "null"
+                        lastUsedAt:
+                          type: string
+                          format: date-time
+                        current:
+                          type: boolean
+                      required:
+                        - id
+                        - deviceName
+                        - lastUsedAt
+                        - current
+                      additionalProperties: false
+                required:
+                  - sessions
+                additionalProperties: false
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/me/sessions/{id}:
+    delete:
+      tags:
+        - Me
+      summary: Sign a device out
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Success
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/me/devices:
+    post:
+      tags:
+        - Me
+      summary: Register a push token
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fcmToken:
+                  type: string
+                  minLength: 10
+                  maxLength: 512
+                platform:
+                  type: string
+                  enum:
+                    - android
+                    - ios
+              required:
+                - fcmToken
+                - platform
+              additionalProperties: false
+      responses:
+        "204":
+          description: Success
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/bootstrap:
+    get:
+      tags:
+        - Catalogue
+      summary: Config, courses, facts, progress and minimum app version
+      security:
+        - {}
+        - bearer: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  serverNow:
+                    type: string
+                    format: date-time
+                  app:
+                    type: object
+                    properties:
+                      latestVersion:
+                        type: string
+                      minVersion:
+                        type: string
+                      downloadUrl:
+                        type:
+                          - string
+                          - "null"
+                    required:
+                      - latestVersion
+                      - minVersion
+                      - downloadUrl
+                    additionalProperties: false
+                  rules:
+                    type: object
+                    properties:
+                      pointsTiers:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            fromLevel:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                            points:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                          required:
+                            - fromLevel
+                            - points
+                          additionalProperties: false
+                      questionsEarly:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      questionsStandard:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      standardFromLevel:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      passPercent:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      masterLevel:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      leagueThresholds:
+                        type: array
+                        items:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                      maxAdditionalCourses:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      minAge:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      adultAge:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      usernameChangeDays:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      chatMaxLength:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      bioMaxLength:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      avatarCount:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      colorCount:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      legalVersion:
+                        type: string
+                    required:
+                      - pointsTiers
+                      - questionsEarly
+                      - questionsStandard
+                      - standardFromLevel
+                      - passPercent
+                      - masterLevel
+                      - leagueThresholds
+                      - maxAdditionalCourses
+                      - minAge
+                      - adultAge
+                      - usernameChangeDays
+                      - chatMaxLength
+                      - bioMaxLength
+                      - avatarCount
+                      - colorCount
+                      - legalVersion
+                    additionalProperties: false
+                  domains:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                        name:
+                          type: object
+                          properties:
+                            en:
+                              type: string
+                            fr:
+                              type: string
+                          required:
+                            - en
+                            - fr
+                          additionalProperties: false
+                      required:
+                        - code
+                        - name
+                      additionalProperties: false
+                  courses:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                        domainCode:
+                          type:
+                            - string
+                            - "null"
+                        isAdditional:
+                          type: boolean
+                        name:
+                          type: object
+                          properties:
+                            en:
+                              type: string
+                            fr:
+                              type: string
+                          required:
+                            - en
+                            - fr
+                          additionalProperties: false
+                      required:
+                        - code
+                        - domainCode
+                        - isAdditional
+                        - name
+                      additionalProperties: false
+                  facts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        en:
+                          type: string
+                        fr:
+                          type: string
+                      required:
+                        - en
+                        - fr
+                      additionalProperties: false
+                  progress:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        courseCode:
+                          type: string
+                        highestLevel:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                      required:
+                        - courseCode
+                        - highestLevel
+                      additionalProperties: false
+                required:
+                  - serverNow
+                  - app
+                  - rules
+                  - domains
+                  - courses
+                  - facts
+                  - progress
+                additionalProperties: false
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/quiz/sessions:
+    post:
+      tags:
+        - Quiz
+      summary: Start a level
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clientUuid:
+                  type: string
+                  format: uuid
+                courseCode:
+                  type: string
+                  maxLength: 60
+                level:
+                  type: integer
+                  minimum: 1
+                  maximum: 100000
+                language:
+                  type: string
+                  enum:
+                    - en
+                    - fr
+              required:
+                - clientUuid
+                - courseCode
+                - level
+              additionalProperties: false
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizSession"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: COURSE_NOT_AVAILABLE, LEVEL_LOCKED, ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: NOT_ENOUGH_QUESTIONS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/quiz/sessions/{id}/answers:
+    post:
+      tags:
+        - Quiz
+      summary: Grade one answer
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                index:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                choiceId:
+                  anyOf:
+                    - type: string
+                      maxLength: 2
+                    - type: "null"
+                shownAt:
+                  type: string
+                  format: date-time
+              required:
+                - index
+                - choiceId
+                - shownAt
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  index:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  correct:
+                    type: boolean
+                  correctOptionId:
+                    type: string
+                  explanation:
+                    type: string
+                  timedOut:
+                    type: boolean
+                  score:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  upcoming:
+                    anyOf:
+                      - $ref: "#/components/schemas/Question"
+                      - type: "null"
+                  serverNow:
+                    type: string
+                    format: date-time
+                required:
+                  - index
+                  - correct
+                  - correctOptionId
+                  - explanation
+                  - timedOut
+                  - score
+                  - upcoming
+                  - serverNow
+                additionalProperties: false
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ALREADY_ANSWERED, OUT_OF_ORDER, SESSION_CLOSED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/quiz/sessions/{id}/complete:
+    post:
+      tags:
+        - Quiz
+      summary: Finish and settle a session
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResult"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: SESSION_CLOSED, SESSION_INCOMPLETE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/quiz/sessions/{id}/cancel:
+    post:
+      tags:
+        - Quiz
+      summary: Abandon a session
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Success
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/quiz/packs:
+    get:
+      tags:
+        - Quiz
+      summary: Signed packs for offline play
+      security:
+        - bearer: []
+      parameters:
+        - name: courseCode
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 60
+        - name: language
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - en
+              - fr
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  packs:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        courseCode:
+                          type: string
+                        level:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        language:
+                          type: string
+                          enum:
+                            - en
+                            - fr
+                        expiresAt:
+                          type: string
+                          format: date-time
+                        token:
+                          type: string
+                        questions:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                                format: uuid
+                              type:
+                                type: string
+                                const: MCQ
+                              text:
+                                type: string
+                              options:
+                                minItems: 4
+                                maxItems: 4
+                                type: array
+                                items:
+                                  type: object
+                                  properties:
+                                    id:
+                                      type: string
+                                    text:
+                                      type: string
+                                  required:
+                                    - id
+                                    - text
+                                  additionalProperties: false
+                              timeLimitSec:
+                                type: integer
+                                minimum: -9007199254740991
+                                maximum: 9007199254740991
+                              level:
+                                anyOf:
+                                  - type: integer
+                                    minimum: -9007199254740991
+                                    maximum: 9007199254740991
+                                  - type: "null"
+                              correctOptionId:
+                                type: string
+                              explanation:
+                                type: string
+                            required:
+                              - id
+                              - type
+                              - text
+                              - options
+                              - timeLimitSec
+                              - level
+                              - correctOptionId
+                              - explanation
+                            additionalProperties: false
+                      required:
+                        - courseCode
+                        - level
+                        - language
+                        - expiresAt
+                        - token
+                        - questions
+                      additionalProperties: false
+                required:
+                  - packs
+                additionalProperties: false
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: COURSE_NOT_AVAILABLE, ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: NOT_ENOUGH_QUESTIONS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/sync:
+    post:
+      tags:
+        - Quiz
+      summary: Regrade offline attempts
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                attempts:
+                  minItems: 1
+                  maxItems: 30
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      clientUuid:
+                        type: string
+                        format: uuid
+                      packToken:
+                        type: string
+                        maxLength: 4000
+                      completedAt:
+                        type: string
+                        format: date-time
+                      answers:
+                        maxItems: 20
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            questionId:
+                              type: string
+                              format: uuid
+                            choiceId:
+                              anyOf:
+                                - type: string
+                                  maxLength: 2
+                                - type: "null"
+                            elapsedMs:
+                              type: integer
+                              minimum: 0
+                              maximum: 600000
+                          required:
+                            - questionId
+                            - choiceId
+                            - elapsedMs
+                          additionalProperties: false
+                    required:
+                      - clientUuid
+                      - packToken
+                      - completedAt
+                      - answers
+                    additionalProperties: false
+              required:
+                - attempts
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        clientUuid:
+                          type: string
+                          format: uuid
+                        status:
+                          type: string
+                          enum:
+                            - accepted
+                            - rejected
+                        code:
+                          type:
+                            - string
+                            - "null"
+                        result:
+                          anyOf:
+                            - $ref: "#/components/schemas/SessionResult"
+                            - type: "null"
+                      required:
+                        - clientUuid
+                        - status
+                        - code
+                        - result
+                      additionalProperties: false
+                required:
+                  - results
+                additionalProperties: false
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/competition/week:
+    get:
+      tags:
+        - Competition
+      summary: This week’s rounds and scores
+      security:
+        - bearer: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  weekStart:
+                    type: string
+                    format: date
+                  closesAt:
+                    type: string
+                    format: date-time
+                  serverNow:
+                    type: string
+                    format: date-time
+                  rounds:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        number:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        opensAt:
+                          type: string
+                          format: date-time
+                        state:
+                          type: string
+                          enum:
+                            - locked
+                            - open
+                            - started
+                            - completed
+                            - forfeited
+                        correct:
+                          anyOf:
+                            - type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                            - type: "null"
+                        stars:
+                          anyOf:
+                            - type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                            - type: "null"
+                      required:
+                        - id
+                        - number
+                        - opensAt
+                        - state
+                        - correct
+                        - stars
+                      additionalProperties: false
+                  stars:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  topPercent:
+                    anyOf:
+                      - type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      - type: "null"
+                  previousWeek:
+                    anyOf:
+                      - type: object
+                        properties:
+                          stars:
+                            type: integer
+                            minimum: -9007199254740991
+                            maximum: 9007199254740991
+                          topPercent:
+                            anyOf:
+                              - type: integer
+                                minimum: -9007199254740991
+                                maximum: 9007199254740991
+                              - type: "null"
+                        required:
+                          - stars
+                          - topPercent
+                        additionalProperties: false
+                      - type: "null"
+                required:
+                  - weekStart
+                  - closesAt
+                  - serverNow
+                  - rounds
+                  - stars
+                  - topPercent
+                  - previousWeek
+                additionalProperties: false
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/competition/rounds/{id}/start:
+    post:
+      tags:
+        - Competition
+      summary: Start a round; answer and complete it through the quiz session endpoints
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clientUuid:
+                  type: string
+                  format: uuid
+                language:
+                  type: string
+                  enum:
+                    - en
+                    - fr
+              required:
+                - clientUuid
+              additionalProperties: false
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizSession"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ROUND_ALREADY_STARTED, ROUND_LOCKED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/matchmaking:
+    post:
+      tags:
+        - Matches
+      summary: Join the queue and poll it, every 1.5 s
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                courseCode:
+                  type: string
+                  maxLength: 60
+              required:
+                - courseCode
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                      - waiting
+                      - matched
+                  matchId:
+                    anyOf:
+                      - type: string
+                        format: uuid
+                      - type: "null"
+                  serverNow:
+                    type: string
+                    format: date-time
+                required:
+                  - status
+                  - matchId
+                  - serverNow
+                additionalProperties: false
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: COURSE_NOT_AVAILABLE, ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: NOT_ENOUGH_QUESTIONS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      tags:
+        - Matches
+      summary: Leave the queue
+      security:
+        - bearer: []
+      parameters: []
+      responses:
+        "204":
+          description: Success
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/matches/{id}:
+    get:
+      tags:
+        - Matches
+      summary: Current state; also the presence signal
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: language
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - en
+              - fr
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Match"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/matches/{id}/answers:
+    post:
+      tags:
+        - Matches
+      summary: Answer the open question
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                index:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                choiceId:
+                  anyOf:
+                    - type: string
+                      maxLength: 2
+                    - type: "null"
+                language:
+                  type: string
+                  enum:
+                    - en
+                    - fr
+              required:
+                - index
+                - choiceId
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  index:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  correct:
+                    type: boolean
+                  correctOptionId:
+                    type: string
+                  explanation:
+                    type: string
+                  match:
+                    $ref: "#/components/schemas/Match"
+                required:
+                  - index
+                  - correct
+                  - correctOptionId
+                  - explanation
+                  - match
+                additionalProperties: false
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ALREADY_ANSWERED, MATCH_CLOSED, QUESTION_NOT_OPEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/clashes:
+    post:
+      tags:
+        - Matches
+      summary: Challenge a friend
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                friendId:
+                  type: string
+                  format: uuid
+                courseCode:
+                  type: string
+                  maxLength: 60
+              required:
+                - friendId
+                - courseCode
+              additionalProperties: false
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Match"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: COURSE_NOT_AVAILABLE, FORBIDDEN, ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: NOT_ENOUGH_QUESTIONS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    get:
+      tags:
+        - Matches
+      summary: Open challenges, sent and received
+      security:
+        - bearer: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  clashes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        matchId:
+                          type: string
+                          format: uuid
+                        courseCode:
+                          type: string
+                        state:
+                          type: string
+                          enum:
+                            - pending
+                            - active
+                        incoming:
+                          type: boolean
+                        myTurnStarted:
+                          type: boolean
+                        opponent:
+                          $ref: "#/components/schemas/PublicUser"
+                        expiresAt:
+                          type: string
+                          format: date-time
+                      required:
+                        - matchId
+                        - courseCode
+                        - state
+                        - incoming
+                        - myTurnStarted
+                        - opponent
+                        - expiresAt
+                      additionalProperties: false
+                required:
+                  - clashes
+                additionalProperties: false
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/clashes/{id}/accept:
+    post:
+      tags:
+        - Matches
+      summary: Start your turn of a challenge
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: language
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - en
+              - fr
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Match"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: MATCH_CLOSED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/users/search:
+    get:
+      tags:
+        - Social
+      summary: Find players by username
+      security:
+        - bearer: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 20
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/UserCard"
+                required:
+                  - users
+                additionalProperties: false
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/users/{id}:
+    get:
+      tags:
+        - Social
+      summary: A player’s public profile
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  username:
+                    type: string
+                  avatarId:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  colorId:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  relationship:
+                    type: string
+                    enum:
+                      - self
+                      - friends
+                      - request_sent
+                      - request_received
+                      - none
+                  details:
+                    anyOf:
+                      - type: object
+                        properties:
+                          bio:
+                            type: string
+                          sign:
+                            anyOf:
+                              - type: string
+                                enum:
+                                  - CAPRICORN
+                                  - AQUARIUS
+                                  - PISCES
+                                  - ARIES
+                                  - TAURUS
+                                  - GEMINI
+                                  - CANCER
+                                  - LEO
+                                  - VIRGO
+                                  - LIBRA
+                                  - SCORPIO
+                                  - SAGITTARIUS
+                              - type: "null"
+                          domainCode:
+                            type:
+                              - string
+                              - "null"
+                          league:
+                            type: string
+                            enum:
+                              - NOOB
+                              - SAVVY
+                              - BRONZE
+                              - SILVER
+                              - GOLD
+                          stars:
+                            type: integer
+                            minimum: -9007199254740991
+                            maximum: 9007199254740991
+                          points:
+                            type: integer
+                            minimum: -9007199254740991
+                            maximum: 9007199254740991
+                          highestLevel:
+                            type: integer
+                            minimum: -9007199254740991
+                            maximum: 9007199254740991
+                        required:
+                          - bio
+                          - sign
+                          - domainCode
+                          - league
+                          - stars
+                          - points
+                          - highestLevel
+                        additionalProperties: false
+                      - type: "null"
+                required:
+                  - id
+                  - username
+                  - avatarId
+                  - colorId
+                  - relationship
+                  - details
+                additionalProperties: false
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/friends:
+    get:
+      tags:
+        - Social
+      summary: Friends and pending requests
+      security:
+        - bearer: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  friends:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/UserCard"
+                  incoming:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        requestId:
+                          type: string
+                          format: uuid
+                        user:
+                          $ref: "#/components/schemas/UserCard"
+                      required:
+                        - requestId
+                        - user
+                      additionalProperties: false
+                  outgoing:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        requestId:
+                          type: string
+                          format: uuid
+                        user:
+                          $ref: "#/components/schemas/UserCard"
+                      required:
+                        - requestId
+                        - user
+                      additionalProperties: false
+                required:
+                  - friends
+                  - incoming
+                  - outgoing
+                additionalProperties: false
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/friends/recommendations:
+    get:
+      tags:
+        - Social
+      summary: Suggested friends
+      security:
+        - bearer: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/UserCard"
+                required:
+                  - users
+                additionalProperties: false
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/friends/requests:
+    post:
+      tags:
+        - Social
+      summary: Send a friend request
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+              required:
+                - userId
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                      - pending
+                      - friends
+                required:
+                  - status
+                additionalProperties: false
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: CONFLICT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/friends/requests/{id}/accept:
+    post:
+      tags:
+        - Social
+      summary: Accept a request
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                      - pending
+                      - friends
+                required:
+                  - status
+                additionalProperties: false
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/friends/requests/{id}:
+    delete:
+      tags:
+        - Social
+      summary: Decline or withdraw a request
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Success
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/friends/{id}:
+    delete:
+      tags:
+        - Social
+      summary: Remove a friend
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Success
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/blocks:
+    post:
+      tags:
+        - Social
+      summary: Block a player
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+              required:
+                - userId
+              additionalProperties: false
+      responses:
+        "204":
+          description: Success
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/blocks/{id}:
+    delete:
+      tags:
+        - Social
+      summary: Unblock a player
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Success
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/reports:
+    post:
+      tags:
+        - Social
+      summary: Report a player
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                reason:
+                  type: string
+                  enum:
+                    - harassment
+                    - inappropriate_content
+                    - cheating
+                    - impersonation
+                    - other
+                messageText:
+                  type: string
+                  maxLength: 500
+              required:
+                - userId
+                - reason
+              additionalProperties: false
+      responses:
+        "204":
+          description: Success
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/chat/inbox:
+    get:
+      tags:
+        - Chat
+      summary: Undelivered messages
+      security:
+        - bearer: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ChatMessage"
+                required:
+                  - messages
+                additionalProperties: false
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/chat/ack:
+    post:
+      tags:
+        - Chat
+      summary: Confirm delivery, which deletes the messages
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                messageIds:
+                  minItems: 1
+                  maxItems: 200
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+              required:
+                - messageIds
+              additionalProperties: false
+      responses:
+        "204":
+          description: Success
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/chat/{friendId}:
+    post:
+      tags:
+        - Chat
+      summary: Send a message to a friend
+      security:
+        - bearer: []
+      parameters:
+        - name: friendId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clientId:
+                  type: string
+                  format: uuid
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+              required:
+                - clientId
+                - text
+              additionalProperties: false
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN, ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/leaderboards:
+    get:
+      tags:
+        - Rankings
+      summary: Own league and domain only
+      security:
+        - bearer: []
+      parameters:
+        - name: scope
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - weekly
+              - allTime
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  scope:
+                    type: string
+                    enum:
+                      - weekly
+                      - allTime
+                  league:
+                    type: string
+                    enum:
+                      - NOOB
+                      - SAVVY
+                      - BRONZE
+                      - SILVER
+                      - GOLD
+                  domainCode:
+                    type: string
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        rank:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        userId:
+                          type: string
+                          format: uuid
+                        username:
+                          type: string
+                        avatarId:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        colorId:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        stars:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                      required:
+                        - rank
+                        - userId
+                        - username
+                        - avatarId
+                        - colorId
+                        - stars
+                      additionalProperties: false
+                  me:
+                    anyOf:
+                      - type: object
+                        properties:
+                          rank:
+                            type: integer
+                            minimum: -9007199254740991
+                            maximum: 9007199254740991
+                          stars:
+                            type: integer
+                            minimum: -9007199254740991
+                            maximum: 9007199254740991
+                        required:
+                          - rank
+                          - stars
+                        additionalProperties: false
+                      - type: "null"
+                  topPercent:
+                    anyOf:
+                      - type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      - type: "null"
+                required:
+                  - scope
+                  - league
+                  - domainCode
+                  - entries
+                  - me
+                  - topPercent
+                additionalProperties: false
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/integrity/events:
+    post:
+      tags:
+        - Integrity
+      summary: Report a client-side integrity event
+      security:
+        - bearer: []
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - app_backgrounded
+                    - screen_capture
+                    - overlay_detected
+                    - tampered_device
+                sessionId:
+                  type: string
+                  format: uuid
+              required:
+                - type
+              additionalProperties: false
+      responses:
+        "204":
+          description: Success
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /v1/questions/{id}/report:
+    post:
+      tags:
+        - Integrity
+      summary: Report a faulty question
+      security:
+        - bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  enum:
+                    - wrong_answer
+                    - ambiguous
+                    - translation
+                    - offensive
+                    - other
+              required:
+                - reason
+              additionalProperties: false
+      responses:
+        "204":
+          description: Success
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: TOKEN_INVALID, UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /internal/jobs/{name}:
+    post:
+      tags:
+        - Jobs
+      summary: Run a scheduled job
+      security:
+        - jobSecret: []
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - stock-questions
+              - cleanup
+              - bots
+              - notify
+              - week-close
+              - rollup
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job:
+                    type: string
+                    enum:
+                      - stock-questions
+                      - cleanup
+                      - bots
+                      - notify
+                      - week-close
+                      - rollup
+                  skipped:
+                    type: boolean
+                  details:
+                    anyOf:
+                      - type: object
+                        propertyNames:
+                          type: string
+                        additionalProperties: {}
+                      - type: "null"
+                required:
+                  - job
+                  - skipped
+                  - details
+                additionalProperties: false
+        "400":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /internal/jobs/health:
+    get:
+      tags:
+        - Jobs
+      summary: Fails when a job is overdue
+      security:
+        - jobSecret: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+                required:
+                  - ok
+                additionalProperties: false
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: SERVICE_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    jobSecret:
+      type: apiKey
+      in: header
+      name: x-job-secret
+  schemas:
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        senderId:
+          type: string
+          format: uuid
+        text:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - senderId
+        - text
+        - createdAt
+        - expiresAt
+      additionalProperties: false
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - requestId
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_FAILED
+                - CONSENT_REQUIRED
+                - AGE_RESTRICTED
+                - UNAUTHENTICATED
+                - TOKEN_INVALID
+                - REAUTH_REQUIRED
+                - FORBIDDEN
+                - ONBOARDING_REQUIRED
+                - LEVEL_LOCKED
+                - COURSE_NOT_AVAILABLE
+                - NOT_FOUND
+                - CONFLICT
+                - USERNAME_TAKEN
+                - USERNAME_CHANGE_TOO_SOON
+                - EMAIL_TAKEN
+                - BIRTH_DATE_LOCKED
+                - SESSION_CLOSED
+                - SESSION_INCOMPLETE
+                - ALREADY_ANSWERED
+                - OUT_OF_ORDER
+                - QUESTION_NOT_OPEN
+                - ROUND_LOCKED
+                - ROUND_ALREADY_STARTED
+                - MATCH_CLOSED
+                - PACK_INVALID
+                - PACK_EXPIRED
+                - IMPLAUSIBLE_ATTEMPT
+                - RATE_LIMITED
+                - INTERNAL
+                - NOT_ENOUGH_QUESTIONS
+                - SERVICE_UNAVAILABLE
+            requestId:
+              type: string
+    Match:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        mode:
+          type: string
+          enum:
+            - duel
+            - clash
+        courseCode:
+          type: string
+        state:
+          type: string
+          enum:
+            - pending
+            - active
+            - finished
+            - expired
+        live:
+          type: boolean
+        serverNow:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        current:
+          anyOf:
+            - type: object
+              properties:
+                index:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                opensAt:
+                  type: string
+                  format: date-time
+                closesAt:
+                  type: string
+                  format: date-time
+                answered:
+                  type: boolean
+              required:
+                - index
+                - opensAt
+                - closesAt
+                - answered
+              additionalProperties: false
+            - type: "null"
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+        players:
+          type: array
+          items:
+            type: object
+            properties:
+              userId:
+                type: string
+                format: uuid
+              username:
+                type: string
+              avatarId:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              colorId:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              isMe:
+                type: boolean
+              answered:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              score:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              forfeited:
+                type: boolean
+            required:
+              - userId
+              - username
+              - avatarId
+              - colorId
+              - isMe
+              - answered
+              - score
+              - forfeited
+            additionalProperties: false
+        result:
+          anyOf:
+            - type: object
+              properties:
+                winnerUserId:
+                  anyOf:
+                    - type: string
+                      format: uuid
+                    - type: "null"
+                starsAwarded:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+                pointsAwarded:
+                  type: integer
+                  minimum: -9007199254740991
+                  maximum: 9007199254740991
+              required:
+                - winnerUserId
+                - starsAwarded
+                - pointsAwarded
+              additionalProperties: false
+            - type: "null"
+      required:
+        - id
+        - mode
+        - courseCode
+        - state
+        - live
+        - serverNow
+        - expiresAt
+        - total
+        - current
+        - questions
+        - players
+        - result
+      additionalProperties: false
+    Profile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        onboarded:
+          type: boolean
+        missing:
+          type: array
+          items:
+            type: string
+            enum:
+              - name
+              - username
+              - sex
+              - birthDate
+              - phone
+              - country
+              - domainCode
+              - terms
+              - privacy
+              - parental
+        username:
+          type:
+            - string
+            - "null"
+        usernameChangeAllowedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        name:
+          type:
+            - string
+            - "null"
+        sex:
+          anyOf:
+            - type: string
+              enum:
+                - female
+                - male
+            - type: "null"
+        birthDate:
+          anyOf:
+            - type: string
+              format: date
+            - type: "null"
+        sign:
+          anyOf:
+            - type: string
+              enum:
+                - CAPRICORN
+                - AQUARIUS
+                - PISCES
+                - ARIES
+                - TAURUS
+                - GEMINI
+                - CANCER
+                - LEO
+                - VIRGO
+                - LIBRA
+                - SCORPIO
+                - SAGITTARIUS
+            - type: "null"
+        phone:
+          type:
+            - string
+            - "null"
+        country:
+          type:
+            - string
+            - "null"
+        domainCode:
+          type:
+            - string
+            - "null"
+        courseCodes:
+          type: array
+          items:
+            type: string
+        bio:
+          type: string
+        avatarId:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        colorId:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        language:
+          type: string
+          enum:
+            - en
+            - fr
+        notificationPrefs:
+          type: object
+          properties:
+            friendRequest:
+              type: boolean
+            chatMessage:
+              type: boolean
+            clashInvite:
+              type: boolean
+            competitionOpen:
+              type: boolean
+            leagueUp:
+              type: boolean
+          additionalProperties: false
+        points:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        stars:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        league:
+          type: string
+          enum:
+            - NOOB
+            - SAVVY
+            - BRONZE
+            - SILVER
+            - GOLD
+        highestLevel:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - id
+        - email
+        - onboarded
+        - missing
+        - username
+        - usernameChangeAllowedAt
+        - name
+        - sex
+        - birthDate
+        - sign
+        - phone
+        - country
+        - domainCode
+        - courseCodes
+        - bio
+        - avatarId
+        - colorId
+        - language
+        - notificationPrefs
+        - points
+        - stars
+        - league
+        - highestLevel
+      additionalProperties: false
+    PublicUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        avatarId:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        colorId:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - id
+        - username
+        - avatarId
+        - colorId
+      additionalProperties: false
+    Question:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          const: MCQ
+        text:
+          type: string
+        options:
+          minItems: 4
+          maxItems: 4
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              text:
+                type: string
+            required:
+              - id
+              - text
+            additionalProperties: false
+        timeLimitSec:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        level:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+      required:
+        - id
+        - type
+        - text
+        - options
+        - timeLimitSec
+        - level
+      additionalProperties: false
+    QuizSession:
+      type: object
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+        mode:
+          type: string
+          enum:
+            - quiz
+            - competition
+        courseCode:
+          type:
+            - string
+            - "null"
+        level:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        answered:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        score:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+        serverNow:
+          type: string
+          format: date-time
+      required:
+        - sessionId
+        - mode
+        - courseCode
+        - level
+        - total
+        - answered
+        - score
+        - questions
+        - serverNow
+      additionalProperties: false
+    Session:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        expiresIn:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        userId:
+          type: string
+          format: uuid
+        onboarded:
+          type: boolean
+      required:
+        - accessToken
+        - refreshToken
+        - expiresIn
+        - userId
+        - onboarded
+      additionalProperties: false
+    SessionResult:
+      type: object
+      properties:
+        correct:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        total:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        passed:
+          type: boolean
+        pointsAwarded:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        starsAwarded:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+      required:
+        - correct
+        - total
+        - passed
+        - pointsAwarded
+        - starsAwarded
+      additionalProperties: false
+    UserCard:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        avatarId:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        colorId:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        league:
+          anyOf:
+            - type: string
+              enum:
+                - NOOB
+                - SAVVY
+                - BRONZE
+                - SILVER
+                - GOLD
+            - type: "null"
+      required:
+        - id
+        - username
+        - avatarId
+        - colorId
+        - league
+      additionalProperties: false

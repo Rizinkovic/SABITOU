@@ -1,0 +1,37 @@
+name: database backup
+on:
+  schedule:
+    - cron: '45 1 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      KEEP: 14
+    steps:
+      - name: Dump and encrypt
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          docker run --rm -e DATABASE_URL postgres:17 sh -c 'pg_dump --format=custom --no-owner "$DATABASE_URL"' > dump.pgc
+          gpg --batch --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 \
+            --output "sabitou-$(date -u +%F).pgc.gpg" dump.pgc <<< "$PASSPHRASE"
+          rm dump.pgc
+      - name: Store in the private backup repository
+        env:
+          REPO: ${{ secrets.BACKUP_REPO }}
+          TOKEN: ${{ secrets.BACKUP_TOKEN }}
+        run: |
+          set -euo pipefail
+          git clone --depth 1 "https://x-access-token:$TOKEN@github.com/$REPO.git" store
+          cp sabitou-*.pgc.gpg store/
+          cd store
+          ls sabitou-*.pgc.gpg | sort -r | tail -n +$((KEEP + 1)) | xargs -r rm
+          # One commit only, so old dumps do not pile up in the history.
+          git checkout --orphan fresh
+          git add -A
+          git -c user.name=backup -c user.email=backup@users.noreply.github.com commit -qm "backup $(date -u +%F)"
+          git push --force origin fresh:main
