@@ -808,6 +808,30 @@ paths:
                         - answered
                         - correct
                       additionalProperties: false
+                  streakDays:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  timeSpentSec:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  week:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date:
+                          type: string
+                          format: date
+                        answered:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                      required:
+                        - date
+                        - answered
+                      additionalProperties: false
                 required:
                   - points
                   - stars
@@ -815,6 +839,9 @@ paths:
                   - starsToNextLeague
                   - duels
                   - courses
+                  - streakDays
+                  - timeSpentSec
+                  - week
                 additionalProperties: false
         "401":
           description: TOKEN_INVALID, UNAUTHENTICATED
