@@ -61,7 +61,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (!response.isSuccessful) throw retrofit2.HttpException(response)
         store.session = null
     }
-    fun verify(token: String) = run { store.session = api.verify(TokenBody(token)) }
+    /** An email link confirms a pending domain change; otherwise it signs the user in. */
+    fun verify(token: String) = run {
+        val pending = flags.getString("domain", null)
+        if (pending != null && store.session != null) {
+            flags.edit().remove("domain").apply()
+            api.saveDomain(DomainBody(pending, confirm = true, emailToken = token))
+        } else store.session = api.verify(TokenBody(token))
+    }
+    private val flags get() = getApplication<Application>().getSharedPreferences("pending", Context.MODE_PRIVATE)
+    fun saveUsername(name: String) = run { api.saveUsername(UsernameBody(name)) }
+    fun saveCourses(codes: List<String>) = run { api.saveCourses(CoursesBody(codes)) }
+    fun changeDomainByEmail(code: String) = run {
+        flags.edit().putString("domain", code).apply()
+        linkSent = api.emailLink(EmailBody(profileEmail(), language)).isSuccessful
+    }
+    fun changeDomainWithGoogle(context: Context, code: String) = run {
+        api.saveDomain(DomainBody(code, confirm = true, googleIdToken = googleToken(context)))
+    }
+    private suspend fun profileEmail() = api.me().email
+    private suspend fun googleToken(context: Context): String {
+        val option = GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_CLIENT_ID).build()
+        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+        val data = CredentialManager.create(context).getCredential(context, request).credential.data
+        return GoogleIdTokenCredential.createFrom(data).idToken
+    }
     fun email(address: String) = run { api.emailLink(EmailBody(address, language)).also { linkSent = it.isSuccessful } }
 
     fun google(context: Context) = run {

@@ -1,5 +1,9 @@
 package com.songtechnologies.sabitou
-import android.os.Bundle
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.interaction.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.delay
 import android.os.SystemClock
 import androidx.activity.*
 import androidx.activity.compose.setContent
@@ -24,8 +28,8 @@ val Failure = Color(0xFFA11D2F)
 @Composable
 fun SabitouTheme(content: @Composable () -> Unit) {
     val colors = if (Prefs.theme == 2 || (Prefs.theme == 0 && isSystemInDarkTheme()))
-        darkColorScheme(primary = Color(0xFFFFB59F), onPrimary = Ebony, background = Ebony, surface = Ebony, onSurface = Chalk, onBackground = Chalk)
-    else lightColorScheme(primary = Laterite, background = Color(0xFFFBF8F4), surface = Color(0xFFFBF8F4), onSurface = Ebony, onBackground = Ebony)
+        darkColorScheme(primary = Color(0xFFFFB59F), onPrimary = Ebony, background = Ebony, surface = Ebony, onSurface = Chalk, onBackground = Chalk, surfaceVariant = Color(0xFF3D2A22), onSurfaceVariant = Color(0xFFDCC5B5), secondaryContainer = Color(0xFF6B2D1B), onSecondaryContainer = Chalk, surfaceContainer = Color(0xFF33221B))
+    else lightColorScheme(primary = Laterite, background = Color(0xFFFBF8F4), surface = Color(0xFFFBF8F4), onSurface = Ebony, onBackground = Ebony, surfaceVariant = Color(0xFFF3E6DA), onSurfaceVariant = Color(0xFF6A5247), secondaryContainer = Chalk, onSecondaryContainer = Ebony, surfaceContainer = Color(0xFFF7EEE5))
     MaterialTheme(colorScheme = colors, content = content)
 }
 
@@ -39,5 +43,21 @@ fun Screen(content: @Composable ColumnScope.() -> Unit) = Column(
 fun Title(text: String) = Text(text, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
 
 @Composable
-fun BigButton(text: String, onClick: () -> Unit) =
-    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(text) }
+fun Modifier.press(source: androidx.compose.foundation.interaction.InteractionSource): Modifier {
+    val down by source.collectIsPressedAsState()
+    val s by animateFloatAsState(if (down) .95f else 1f, label = "press")
+    return graphicsLayer { scaleX = s; scaleY = s }
+}
+
+@Composable
+fun Modifier.enter(index: Int): Modifier {
+    val a = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { delay(index * 60L); a.animateTo(1f, tween(280)) }
+    return graphicsLayer { alpha = a.value; translationY = (1 - a.value) * 40f }
+}
+
+@Composable
+fun BigButton(text: String, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Button(onClick, Modifier.fillMaxWidth().heightIn(min = 54.dp).press(source), shape = RoundedCornerShape(16.dp), interactionSource = source) { Text(text, fontWeight = FontWeight.Bold) }
+}

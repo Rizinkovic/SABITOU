@@ -82,4 +82,7 @@ export const stats = z.strictObject({
   starsToNextLeague: int.nullable(),
   duels: z.strictObject({ played: int, won: int }),
   courses: z.array(z.strictObject({ courseCode: z.string(), highestLevel: int, sessions: int, answered: int, correct: int })),
+  streakDays: int,
+  timeSpentSec: int,
+  week: z.array(z.strictObject({ date: dateOnly, answered: int })),
 });

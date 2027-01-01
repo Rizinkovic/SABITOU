@@ -54,6 +54,15 @@ export const duelRecord = async (db: Executor, userId: string) =>
     .innerJoin(matches, eq(matches.id, matchPlayers.matchId))
     .where(and(eq(matchPlayers.userId, userId), eq(matches.mode, 'duel'), eq(matches.state, 'finished'))))[0]!;
 
+/** Per-day activity in Douala time. Raw answers are kept 90 days, which bounds these figures. */
+export const dailyActivity = async (db: Executor, userId: string) =>
+  (await db.execute<{ day: string; answered: number; ms: number }>(sql`
+    select to_char(a.created_at at time zone 'Africa/Douala', 'YYYY-MM-DD') as day,
+      count(*)::int as answered, coalesce(sum(a.elapsed_ms), 0)::int as ms
+    from answers a join quiz_sessions s on s.id = a.session_id
+    where s.user_id = ${userId}
+    group by 1`)).rows;
+
 /** Removes everything other people could still see while the account waits to be purged. */
 export async function removeSocialData(db: Executor, userId: string): Promise<void> {
   await db.delete(chatMessages).where(or(eq(chatMessages.senderId, userId), eq(chatMessages.recipientId, userId)));

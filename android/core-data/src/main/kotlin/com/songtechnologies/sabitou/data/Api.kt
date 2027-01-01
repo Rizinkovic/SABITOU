@@ -14,10 +14,14 @@ import retrofit2.http.*
 @Serializable data class EmailBody(val email: String, val language: String)
 @Serializable data class TokenBody(val token: String)
 @Serializable data class RefreshBody(val refreshToken: String)
-@Serializable data class Profile(val onboarded: Boolean, val missing: List<String>, val domainCode: String?, val courseCodes: List<String>, val username: String?, val stars: Int, val points: Int, val league: String, val avatarId: Int, val colorId: Int, val bio: String, val highestLevel: Int)
+@Serializable data class Profile(val onboarded: Boolean, val missing: List<String>, val domainCode: String?, val courseCodes: List<String>, val username: String?, val stars: Int, val points: Int, val league: String, val avatarId: Int, val colorId: Int, val bio: String, val highestLevel: Int, val usernameChangeAllowedAt: String? = null, val email: String = "")
 @Serializable data class MeBody(val name: String, val sex: String, val birthDate: String, val phone: String, val country: String, val language: String, val consents: Map<String, Boolean>)
 @Serializable data class UsernameBody(val username: String)
-@Serializable data class DomainBody(val domainCode: String)
+@Serializable data class DomainBody(val domainCode: String, val confirm: Boolean? = null, val googleIdToken: String? = null, val emailToken: String? = null)
+@Serializable data class Duels(val played: Int, val won: Int)
+@Serializable data class CourseStat(val courseCode: String, val highestLevel: Int, val answered: Int, val correct: Int)
+@Serializable data class Day(val date: String, val answered: Int)
+@Serializable data class Stats(val starsToNextLeague: Int?, val duels: Duels, val courses: List<CourseStat>, val streakDays: Int, val timeSpentSec: Int, val week: List<Day>)
 @Serializable data class CoursesBody(val courseCodes: List<String>)
 @Serializable data class Name(val en: String, val fr: String) { fun get(language: String) = if (language == "fr") fr else en }
 @Serializable data class Domain(val code: String, val name: Name)
@@ -75,6 +79,7 @@ interface Api {
     @POST("v1/clashes/{id}/accept") suspend fun accept(@Path("id") id: String, @Query("language") language: String): Match
     @POST("v1/me/devices") suspend fun device(@Body body: DeviceBody): Response<Unit>
     @POST("v1/integrity/events") suspend fun event(@Body body: EventBody): Response<Unit>
+    @GET("v1/me/stats") suspend fun stats(): Stats
     @GET("v1/me/sessions") suspend fun sessions(): Devices
     @DELETE("v1/me/sessions/{id}") suspend fun endSession(@Path("id") id: String): Response<Unit>
     @GET("v1/me/username-available") suspend fun usernameAvailable(@Query("username") username: String): Available

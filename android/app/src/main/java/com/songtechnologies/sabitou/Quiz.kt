@@ -1,4 +1,22 @@
 package com.songtechnologies.sabitou
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -89,39 +107,68 @@ class QuizViewModel(private val api: Api, private val open: suspend Api.() -> Qu
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuizScreen(vm: QuizViewModel, onExit: () -> Unit) = Screen {
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.leftApp() }
     val result = vm.result
     val question = vm.questions.getOrNull(vm.index)
+    val leave = { vm.leftApp(); onExit() }
     LaunchedEffect(vm.graded) {
         vm.graded?.let { if (it.correct) Fx.play(R.raw.correct, 30) else Fx.play(R.raw.wrong, 180) }
     }
     LaunchedEffect(vm.seconds) { if (vm.seconds in 1..3 && !vm.locked) Fx.play(R.raw.tick) }
     LaunchedEffect(result) { if (result?.passed == true) Fx.play(R.raw.level_complete, 60) }
-    vm.error?.let { Text(stringResource(R.string.error, it)) }
-    if (vm.cancelled) Title(stringResource(R.string.cancelled))
-    else if (result != null) {
+    vm.error?.let { Text(stringResource(R.string.error, it), color = MaterialTheme.colorScheme.error) }
+    if (vm.cancelled) {
+        Title(stringResource(R.string.cancelled))
+        BigButton(stringResource(R.string.home), leave)
+    } else if (result != null) {
+        val zoom = remember { Animatable(0f) }
+        LaunchedEffect(Unit) { zoom.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow)) }
+        Box(Modifier.align(Alignment.CenterHorizontally).scale(zoom.value).size(140.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), Alignment.Center) {
+            Icon(if (result.passed) Icons.Filled.EmojiEvents else Icons.Filled.Replay, null, Modifier.size(72.dp), MaterialTheme.colorScheme.onPrimary)
+        }
         Title(stringResource(if (result.passed) R.string.passed else R.string.failed))
-        Text(stringResource(R.string.score, result.correct, result.total) + " · +${result.pointsAwarded} pts · +${result.starsAwarded} ★")
+        Text(stringResource(R.string.score, result.correct, result.total))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf("+${result.pointsAwarded}" to "Points", "+${result.starsAwarded}" to stringResource(R.string.ui_stars)).forEach { (value, name) ->
+                Surface(Modifier.weight(1f), RoundedCornerShape(20.dp), MaterialTheme.colorScheme.secondaryContainer) {
+                    Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+                        Text(name)
+                    }
+                }
+            }
+        }
         if (result.passed) AskNotifications()
+        BigButton(stringResource(R.string.home), leave)
     } else if (question != null) {
         LaunchedEffect(vm.index) { withFrameNanos { }; vm.shown() }
-        Text(stringResource(R.string.question, vm.index + 1, vm.quiz?.total ?: 0))
-        Title(stringResource(R.string.seconds, vm.seconds))
-        Text(question.text, style = MaterialTheme.typography.headlineSmall)
-        question.options.forEach { option ->
+        val total = vm.quiz?.total ?: 0
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(leave) { Icon(Icons.Filled.Close, stringResource(R.string.home)) }
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(total) { Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(if (it <= vm.index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)) }
+            }
+            Text("${vm.index + 1}/$total", Modifier.padding(start = 12.dp))
+        }
+        Countdown(if (vm.seconds == 0 && !vm.locked) question.timeLimitSec else vm.seconds, question.timeLimitSec)
+        QuestionCard(question.text)
+        question.options.forEachIndexed { i, option ->
             val right = vm.graded?.correctOptionId == option.id
-            val wrong = vm.graded != null && vm.choice == option.id && !right
-            val mark = when { right -> " ✓ " + stringResource(R.string.correct); wrong -> " ✕ " + stringResource(R.string.wrong); else -> "" }
-            OutlinedButton({ vm.answer(option.id) }, Modifier.fillMaxWidth().heightIn(min = 64.dp), enabled = !vm.locked,
-                border = BorderStroke(if (right || wrong) 3.dp else 1.dp, when { right -> Success; wrong -> Failure; else -> MaterialTheme.colorScheme.primary })
-            ) { Text(option.text + mark, color = MaterialTheme.colorScheme.onSurface) }
+            AnswerTile(i, option.text, right, vm.graded != null && vm.choice == option.id && !right, vm.choice == option.id, !vm.locked) { vm.answer(option.id) }
         }
         vm.graded?.takeIf { !it.correct }?.let {
-            Text(it.explanation)
-            BigButton(stringResource(R.string.next), vm::next)
+            val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { v -> v != SheetValue.Hidden })
+            ModalBottomSheet(onDismissRequest = {}, sheetState = sheet) {
+                Column(Modifier.padding(24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Icon(Icons.Filled.Lightbulb, null, Modifier.size(40.dp), MaterialTheme.colorScheme.primary)
+                    Text(it.explanation, style = MaterialTheme.typography.bodyLarge)
+                    BigButton(stringResource(R.string.next), vm::next)
+                }
+            }
         }
-    } else if (vm.error == null) CircularProgressIndicator()
-    BigButton(stringResource(R.string.home)) { vm.leftApp(); onExit() }
+    } else if (vm.error == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+    else BigButton(stringResource(R.string.home), leave)
 }

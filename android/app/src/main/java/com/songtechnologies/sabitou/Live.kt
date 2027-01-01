@@ -146,14 +146,14 @@ fun MatchScreen(api: Api, id: String, onExit: () -> Unit) = Screen {
             val question = m.questions.firstOrNull()
             if (wait > 0) Title("${(wait + 999) / 1000}")
             else if (question != null) {
-                Title(stringResource(R.string.seconds, ((Instant.parse(current.closesAt).toEpochMilli() - server + 999) / 1000).coerceAtLeast(0).toInt()))
-                Text(question.text, style = MaterialTheme.typography.headlineSmall)
+                val left = ((Instant.parse(current.closesAt).toEpochMilli() - server + 999) / 1000).coerceAtLeast(0).toInt()
+                Countdown(left, question.timeLimitSec)
+                QuestionCard(question.text)
                 val answered = current.answered || choice?.first == current.index
-                question.options.forEach { option ->
+                question.options.forEachIndexed { i, option ->
                     val right = graded?.index == current.index && graded?.correctOptionId == option.id
                     val picked = choice == (current.index to option.id)
-                    val mark = if (right) " ✓" else if (picked && graded?.index == current.index) " ✕" else if (picked) " •" else ""
-                    OutlinedButton({
+                    AnswerTile(i, option.text, right, picked && graded?.index == current.index && !right, picked, !answered) {
                         choice = current.index to option.id
                         scope.launch {
                             try {
@@ -163,7 +163,7 @@ fun MatchScreen(api: Api, id: String, onExit: () -> Unit) = Screen {
                             } catch (e: CancellationException) { throw e }
                             catch (e: Exception) { error = errorCode(e) }
                         }
-                    }, Modifier.fillMaxWidth().heightIn(min = 64.dp), enabled = !answered) { Text(option.text + mark) }
+                    }
                 }
             }
         } else CircularProgressIndicator()

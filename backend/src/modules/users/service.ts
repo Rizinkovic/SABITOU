@@ -266,9 +266,15 @@ export async function deleteAccount(ctx: Ctx, userId: string): Promise<void> {
 
 export async function getStats(ctx: Ctx, userId: string) {
   const config = await loadConfig(ctx.db);
-  const [totals, byCourse, duels] = await Promise.all([
-    totalsOf(ctx.db, userId), repo.statsByCourse(ctx.db, userId), repo.duelRecord(ctx.db, userId),
+  const [totals, byCourse, duels, days] = await Promise.all([
+    totalsOf(ctx.db, userId), repo.statsByCourse(ctx.db, userId), repo.duelRecord(ctx.db, userId), repo.dailyActivity(ctx.db, userId),
   ]);
+  // Cameroon is UTC+1 all year, so shifting the clock gives the local date.
+  const localDay = (back: number) => new Date(ctx.now().getTime() + 3_600_000 - back * DAY_MS).toISOString().slice(0, 10);
+  const byDay = new Map(days.map((d) => [d.day, d]));
+  // A streak stays alive until a whole day passes without an answer.
+  let streakDays = 0;
+  for (let back = byDay.has(localDay(0)) ? 0 : 1; byDay.has(localDay(back)); back += 1) streakDays += 1;
   const next = config.leagueThresholds[totals.league + 1];
   return {
     points: totals.points,
@@ -277,5 +283,8 @@ export async function getStats(ctx: Ctx, userId: string) {
     starsToNextLeague: next === undefined ? null : next - totals.stars,
     duels,
     courses: byCourse,
+    streakDays,
+    timeSpentSec: Math.round(days.reduce((sum, d) => sum + d.ms, 0) / 1000),
+    week: [6, 5, 4, 3, 2, 1, 0].map((back) => ({ date: localDay(back), answered: byDay.get(localDay(back))?.answered ?? 0 })),
   };
 }

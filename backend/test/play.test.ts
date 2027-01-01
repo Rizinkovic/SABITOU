@@ -43,6 +43,9 @@ describe('quiz', () => {
     const replay = await playSession(h, p, (await start(p).expect(201)).body, 5);
     expect(replay).toMatchObject({ passed: true, pointsAwarded: 0 });
     expect((await p.api.get('/v1/me')).body).toMatchObject({ points: 4, highestLevel: 1 });
+    const stats = (await p.api.get('/v1/me/stats').expect(200)).body;
+    expect(stats).toMatchObject({ streakDays: 1 });
+    expect(stats.week.at(-1).answered).toBe(10);
   });
 
   it('handles double submits, order and late answers', async () => {

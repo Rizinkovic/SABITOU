@@ -1,5 +1,22 @@
 package com.songtechnologies.sabitou
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -48,9 +65,20 @@ fun OnboardingScreen(app: AppViewModel, vm: SignupViewModel = viewModel()) {
     }
     BackHandler(step.ordinal > 0) { vm.step = Step.entries[step.ordinal - 1] }
     Screen {
-        LinearProgressIndicator(progress = { (step.ordinal + 1f) / Step.entries.size }, modifier = Modifier.fillMaxWidth())
-        Title(stringArrayResource(R.array.steps)[step.ordinal])
-        when (step) {
+        val progress by animateFloatAsState((step.ordinal + 1f) / Step.entries.size, label = "progress")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (step.ordinal > 0) IconButton({ vm.step = Step.entries[step.ordinal - 1] }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.cancel)) }
+            LinearProgressIndicator(progress = { progress }, modifier = Modifier.weight(1f).height(8.dp))
+            Text("${step.ordinal + 1}/${Step.entries.size}", Modifier.padding(start = 12.dp))
+        }
+        AnimatedContent(step, transitionSpec = { (slideInHorizontally { it / 4 } + fadeIn()) togetherWith fadeOut() }, label = "step") { s ->
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val icons = listOf(Icons.Filled.Person, Icons.Filled.AlternateEmail, Icons.Filled.Wc, Icons.Filled.Cake, Icons.Filled.Phone, Icons.Filled.Public, Icons.Filled.School, Icons.AutoMirrored.Filled.MenuBook, Icons.Filled.VerifiedUser)
+        Box(Modifier.size(88.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), Alignment.Center) {
+            Icon(icons[s.ordinal], null, Modifier.size(44.dp), MaterialTheme.colorScheme.primary)
+        }
+        Title(stringArrayResource(R.array.steps)[s.ordinal])
+        when (s) {
             Step.NAME -> Field(d.name) { vm.data = d.copy(name = it) }
             Step.USERNAME -> {
                 Field(d.username) { vm.data = d.copy(username = it) }
@@ -79,26 +107,33 @@ fun OnboardingScreen(app: AppViewModel, vm: SignupViewModel = viewModel()) {
                 if (d.isMinor(LocalDate.now())) Choice(stringResource(R.string.parental), d.parental) { vm.data = d.copy(parental = !d.parental) }
             }
         }
+        }
+        }
         app.error?.let { Text(stringResource(R.string.error, it)) }
         Button(
             onClick = { if (step == Step.CONSENT) { app.signUp(d) } else { vm.step = Step.entries[step.ordinal + 1] } },
             enabled = !app.busy && d.isValid(step, LocalDate.now()) && (step != Step.USERNAME || available == true),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+            shape = RoundedCornerShape(16.dp),
         ) { Text(stringResource(R.string.next)) }
     }
 }
 
 @Composable
 private fun Field(value: String, type: KeyboardType = KeyboardType.Text, onChange: (String) -> Unit) =
-    OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = type))
+    OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(16.dp), keyboardOptions = KeyboardOptions(keyboardType = type))
 
 @Composable
-private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = selected, onValueChange = { onClick() }),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    Checkbox(checked = selected, onCheckedChange = null)
-    Text(label, Modifier.padding(start = 12.dp))
+private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(Modifier.fillMaxWidth().toggleable(value = selected, onValueChange = { onClick() }), RoundedCornerShape(16.dp),
+        if (selected) colors.secondaryContainer else colors.surfaceContainer,
+        border = if (selected) BorderStroke(2.dp, colors.primary) else null) {
+        Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f).padding(vertical = 8.dp))
+            if (selected) Icon(Icons.Filled.CheckCircle, null, tint = colors.primary)
+        }
+    }
 }
 
 @Composable

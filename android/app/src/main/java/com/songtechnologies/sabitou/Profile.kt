@@ -1,4 +1,21 @@
 package com.songtechnologies.sabitou
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,14 +46,27 @@ fun Avatar(avatarId: Int, colorId: Int, description: String, modifier: Modifier 
 )
 
 @Composable
-fun ProfileScreen(app: AppViewModel) = Screen {
+fun ProfileScreen(app: AppViewModel, onStats: () -> Unit) = Screen {
     val p = app.profile ?: return@Screen
     var avatar by remember { mutableStateOf(p.avatarId.coerceIn(1, 6)) }
     var color by remember { mutableStateOf(p.colorId.coerceIn(1, 6)) }
     var bio by remember { mutableStateOf(p.bio) }
-    Avatar(avatar, color, p.username.orEmpty(), Modifier.size(128.dp).align(Alignment.CenterHorizontally))
-    Title(p.username.orEmpty())
-    Text("${p.league} · ${p.points} pts · ${p.stars} ★ · " + stringResource(R.string.level, p.highestLevel))
+    Surface(Modifier.fillMaxWidth(), RoundedCornerShape(28.dp), MaterialTheme.colorScheme.primary) {
+        Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Avatar(avatar, color, p.username.orEmpty(), Modifier.size(120.dp))
+            Title(p.username.orEmpty())
+            Text(p.league)
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+                listOf("${p.points}" to "Points", "${p.stars}" to stringResource(R.string.ui_stars), "${p.highestLevel}" to stringResource(R.string.ui_best_level)).forEach { (value, name) ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+                        Text(name, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+    LinkRow(Icons.Filled.BarChart, stringResource(R.string.ui_stats), onStats)
     val label = stringResource(R.string.choose_avatar)
     (1..6).chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -47,11 +77,11 @@ fun ProfileScreen(app: AppViewModel) = Screen {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         backgrounds.forEachIndexed { i, c ->
             Box(Modifier.size(48.dp).clip(CircleShape).background(c).clickable(onClickLabel = "$colorLabel ${i + 1}") { color = i + 1 }) {
-                if (color == i + 1) Text("✓", Modifier.align(Alignment.Center), color = Color(0xFF2A1B15))
+                if (color == i + 1) Icon(Icons.Filled.Check, null, Modifier.align(Alignment.Center), Color(0xFF2A1B15))
             }
         }
     }
-    OutlinedTextField(bio, { bio = it.take(Rules.MAX_BIO_LENGTH) }, Modifier.fillMaxWidth(), label = { Text("Bio") })
+    OutlinedTextField(bio, { bio = it.take(Rules.MAX_BIO_LENGTH) }, Modifier.fillMaxWidth(), label = { Text("Bio") }, shape = RoundedCornerShape(16.dp), supportingText = { Text("${bio.length}/${Rules.MAX_BIO_LENGTH}") })
     app.error?.let { Text(stringResource(R.string.error, it)) }
     BigButton(stringResource(R.string.save)) { app.saveLook(LookBody(avatar, color, bio.trim())) }
 }
